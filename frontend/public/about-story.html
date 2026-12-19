@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How ARRMORA Came to Life</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--deep:#1f3a1a;--bg:#FAF8F5;--ink:#1d2b14;box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Cormorant Garamond',Georgia,serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;overflow:hidden}
+.stage{position:relative;width:100%;max-width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;container-type:inline-size;box-shadow:0 10px 40px rgba(20,40,10,.2)}
+.sc{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .9s,visibility .9s;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:4cqw;color:var(--fg);background:linear-gradient(135deg,var(--g1),var(--g2),var(--g1));background-size:220% 220%;overflow:hidden}
+.sc.on{opacity:1;visibility:visible;animation:bgs 12s infinite alternate ease-in-out}
+@keyframes bgs{to{background-position:100% 100%}}
+.sc>*{position:relative;z-index:1}
+.bl{position:absolute!important;z-index:0!important;border-radius:50%;filter:blur(7cqw);opacity:.5}
+.on .bl{animation:dr var(--t) infinite alternate ease-in-out}
+@keyframes dr{to{transform:translate(var(--x),var(--y)) scale(1.3)}}
+h1{font-weight:700;font-size:5.6cqw;line-height:1.08;margin:0 0 1.4cqw}
+.wd{display:inline-block;opacity:0;transform:translateY(3.5cqw) rotate(5deg);filter:blur(8px);margin:0 .6cqw}
+.on .wd{animation:wd .9s var(--d) forwards cubic-bezier(.2,.8,.2,1)}
+@keyframes wd{to{opacity:1;transform:none;filter:none}}
+p{font-size:2.3cqw;margin:0;font-style:italic;font-weight:500}
+.rise{opacity:0;transform:translateY(3cqw)}
+.on .rise{animation:rise 1s var(--d,0s) forwards cubic-bezier(.2,.7,.2,1)}
+@keyframes rise{to{opacity:1;transform:none}}
+.pop{opacity:0;transform:scale(.3)}
+.on .pop{animation:pop .8s var(--d,0s) forwards cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{to{opacity:1;transform:none}}
+.fly,.ht,.fall{position:absolute!important;z-index:1!important;opacity:0}
+.fly{bottom:-3cqw;width:.8cqw;height:.8cqw;border-radius:50%;background:#e6f7b0;box-shadow:0 0 1.4cqw #c5f07a}
+.ht{bottom:-3cqw;font-size:2.4cqw;color:#ff5d7a}
+.ht:before{content:"♥"}
+.fall{top:-4cqw;width:2.2cqw;height:1.1cqw;border-radius:0 100% 0 100%}
+.on .fly,.on .ht{animation:fly var(--t) var(--d) infinite linear}
+.on .fall{animation:fall var(--t) var(--d) infinite linear}
+@keyframes fly{0%{transform:translate(0,0);opacity:0}15%{opacity:.95}100%{transform:translate(var(--x),-62cqw) rotate(40deg);opacity:0}}
+@keyframes fall{0%{opacity:.9}100%{transform:translate(var(--x),62cqw) rotate(600deg);opacity:.9}}
+.row{display:flex;gap:4cqw;margin:2.4cqw 0 1.6cqw}
+.av{display:block;width:10cqw;height:10cqw;border-radius:50%;position:relative;box-shadow:0 1cqw 2cqw rgba(0,0,0,.18);animation:bob 2.2s var(--b,0s) infinite alternate ease-in-out}
+@keyframes bob{to{transform:translateY(-1.4cqw)}}
+.av:before{content:"";position:absolute;left:30%;top:38%;width:1.1cqw;height:1.1cqw;border-radius:50%;background:#3b2412;box-shadow:3.4cqw 0 #3b2412}
+.av:after{content:"";position:absolute;left:28%;top:54%;width:44%;height:20%;border-bottom:.55cqw solid #3b2412;border-radius:0 0 50% 50%}
+.bub{background:#fff;color:#5a1d36;font-size:2.5cqw;font-style:italic;font-weight:600;padding:1.4cqw 2.6cqw;border-radius:2.6cqw;box-shadow:0 1cqw 2.4cqw rgba(120,30,60,.22);margin:.9cqw 0}
+.bub:nth-of-type(2){align-self:flex-start;margin-left:12cqw}.bub:nth-of-type(3){align-self:flex-end;margin-right:12cqw;border:.3cqw solid #ff8fab}
+.hw{position:relative;width:16cqw;height:16cqw;display:grid;place-items:center;margin-bottom:2cqw}
+.hw svg{width:100%;animation:beat 1.1s infinite;filter:drop-shadow(0 1cqw 2cqw rgba(255,70,110,.5))}
+@keyframes beat{0%,100%{transform:scale(1)}30%{transform:scale(1.18)}55%{transform:scale(.97)}}
+.rg{position:absolute;inset:0;border-radius:50%;border:.35cqw solid #ff6b8b;opacity:0}
+.on .rg{animation:rg 2.6s var(--d) infinite ease-out}
+@keyframes rg{0%{transform:scale(.6);opacity:.9}100%{transform:scale(3.2);opacity:0}}
+svg.sp{width:15cqw;height:18cqw;margin-bottom:1cqw;overflow:visible}
+.stem{fill:none;stroke:#b9f27c;stroke-width:2.6;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100}
+.on .stem{animation:draw 2.4s .4s forwards ease-out}
+@keyframes draw{to{stroke-dashoffset:0}}
+.lf{transform:scale(0);transform-box:fill-box}
+.l1{fill:#5fe3a1;transform-origin:100% 100%}.l2{fill:#e2f76a;transform-origin:0 100%}
+.on .lf{animation:pop .9s var(--d) forwards cubic-bezier(.3,1.4,.5,1)}
+.lg{width:32cqw;mix-blend-mode:multiply}
+.rev{opacity:0;filter:blur(14px);transform:scale(.8)}
+.on .rev{animation:rev 1.8s .5s forwards ease-out}
+@keyframes rev{to{opacity:1;filter:none;transform:none}}
+.pt{position:absolute!important;z-index:0!important;left:50%;top:44%;width:3.4cqw;height:1.7cqw;margin:-.85cqw;border-radius:0 100% 0 100%;opacity:0;transform:rotate(var(--r)) scale(0)}
+.on .pt{animation:bst 2.2s var(--d) forwards cubic-bezier(.1,.7,.3,1)}
+@keyframes bst{0%{opacity:1;transform:translate(0,0) rotate(var(--r)) scale(.4)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(calc(var(--r) + 260deg)) scale(2.2)}}
+.cards{display:flex;gap:2.6cqw;margin-top:2.6cqw}
+.cd{width:24cqw;padding:2.4cqw 1.6cqw;border-radius:2cqw;color:#fff;box-shadow:0 1.2cqw 3cqw rgba(0,0,0,.2)}
+.cd span{display:block;font-size:5cqw;margin-bottom:.6cqw}
+.cd b{display:block;font-size:2.7cqw;font-weight:700;margin-bottom:.6cqw}
+.cd i{font-size:1.9cqw;line-height:1.2}
+.ctl{width:100%;display:flex;align-items:center;gap:12px}
+.ctl button{border:0;background:var(--deep);color:#eef4df;font:inherit;font-size:16px;font-weight:600;padding:6px 16px;border-radius:99px;cursor:pointer}
+.ctl button:focus-visible{outline:3px solid #5f8a3a;outline-offset:2px}
+.pb{flex:1;height:10px;background:rgba(95,138,58,.25);border-radius:9px;cursor:pointer;overflow:hidden}
+.pb div{height:100%;width:0;background:linear-gradient(90deg,#ff9e7a,#ff6b8b,#5fe3a1,#e2f76a)}
+@media (prefers-reduced-motion:reduce){.fly,.ht,.fall,.bl{display:none}}
+</style></head>
+<body>
+<div class="stage">
+
+<section class="sc" data-c="#ffb347,#ff7e67,#fff1a8" style="--g1:#ffe0a8;--g2:#ffa488;--fg:#4a2511">
+ <div id="ht"></div>
+ <h1 data-d=".4">It all began with people.</h1>
+ <div class="row">
+  <div class="pop" style="--d:1.4s"><i class="av" style="background:linear-gradient(140deg,#ffd166,#f4a259)"></i></div>
+  <div class="pop" style="--d:1.8s"><i class="av" style="--b:.4s;background:linear-gradient(140deg,#ff9eb5,#f06595)"></i></div>
+  <div class="pop" style="--d:2.2s"><i class="av" style="--b:.8s;background:linear-gradient(140deg,#8ee3c4,#38b6a0)"></i></div>
+  <div class="pop" style="--d:2.6s"><i class="av" style="--b:.2s;background:linear-gradient(140deg,#b9a6ff,#7d6bdb)"></i></div>
+ </div>
+ <p class="rise" style="--d:3.2s">Everyday people, with everyday needs.</p>
+</section>
+
+<section class="sc" data-c="#ff8fab,#ffc2d1,#ffd6a5" style="--g1:#ffd9e4;--g2:#f7a1bb;--fg:#5a1d36">
+ <h1 data-d=".2">They wanted something pure.</h1>
+ <div class="bub pop" style="--d:1.2s">What’s really inside?</div>
+ <div class="bub pop" style="--d:2.3s">Is it truly natural?</div>
+ <div class="bub pop" style="--d:3.4s">Can I trust it?</div>
+</section>
+
+<section class="sc" data-c="#7fe0d0,#a5d8ff,#ff9eb5" style="--g1:#d4f1ff;--g2:#7fd6c6;--fg:#0e4747">
+ <div class="hw"><span class="rg" style="--d:.2s"></span><span class="rg" style="--d:1.2s"></span><span class="rg" style="--d:2.2s"></span>
+  <svg viewBox="0 0 100 92"><defs><linearGradient id="hg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9a76"/><stop offset="1" stop-color="#ff3d77"/></linearGradient></defs><path fill="url(#hg)" d="M50 88C20 65 8 45 8 28C8 14 19 6 30 6C40 6 47 12 50 20C53 12 60 6 70 6C81 6 92 14 92 28C92 45 80 65 50 88Z"/></svg></div>
+ <h1 data-d=".5">So we listened.</h1>
+ <p class="rise" style="--d:1.8s">Every question, every message, every review.</p>
+</section>
+
+<section class="sc" data-c="#7be08a,#d9f06a,#3fc9a5" style="--g1:#1d5a2c;--g2:#0b2d14;--fg:#effbe0">
+ <div id="fl"></div>
+ <svg class="sp" viewBox="0 0 100 120"><path class="stem" pathLength="100" d="M50 115C50 90 48 70 52 45"/><path class="lf l1" style="--d:2s" d="M50 82C30 82 20 66 18 56C35 56 47 63 50 82Z"/><path class="lf l2" style="--d:2.5s" d="M52 56C70 56 82 41 84 29C66 29 54 41 52 56Z"/></svg>
+ <h1 data-d="1">Care grew into something natural.</h1>
+ <p class="rise" style="--d:2.6s">Made the way customers asked: organic, honest and kind.</p>
+</section>
+
+<section class="sc" data-c="#b9f27c,#ffd166,#ff9eb5" style="--g1:#fffdf3;--g2:#e7f6cf;--fg:#1f3a1a">
+ <div id="bt"></div>
+ <img class="lg rev" alt="ARRMORA Organic logo">
+ <h1 class="rise" style="--d:2.4s;font-size:4.4cqw">ARRMORA was born.</h1>
+</section>
+
+<section class="sc" data-c="#ffd166,#8ee3c4,#ff9eb5" style="--g1:#fff6d0;--g2:#cdeeb0;--fg:#1f3a1a">
+ <h1 data-d=".2">Our promise to you.</h1>
+ <div class="cards">
+  <div class="cd pop" style="--d:1.2s;background:linear-gradient(145deg,#56c271,#1f8a4c)"><span>🌿</span><b>Truly natural</b><i>Organic, made with care.</i></div>
+  <div class="cd pop" style="--d:2s;background:linear-gradient(145deg,#ffb347,#f0743d)"><span>🔍</span><b>Honest</b><i>Clear about what you get.</i></div>
+  <div class="cd pop" style="--d:2.8s;background:linear-gradient(145deg,#ff8fab,#d9468f)"><span>💚</span><b>Customer first</b><i>Always listening.</i></div>
+ </div>
+</section>
+
+<section class="sc" data-c="#ffd166,#ff9eb5,#8ee3c4,#b9f27c" style="--g1:#fffdf3;--g2:#e4f5d2;--fg:#1f3a1a">
+ <div id="cf"></div>
+ <img class="lg rise" style="--d:.3s;width:20cqw" alt="ARRMORA Organic logo">
+ <h1 data-d="1" style="font-size:4.6cqw">Because every customer deserves better.</h1>
+ <p class="rise" style="--d:3s">ARRMORA Organic. Grown with care.</p>
+</section>
+</div>
+
+<div class="ctl">
+ <button id="pp" aria-label="Pause or play">Pause</button>
+ <button id="rp" aria-label="Replay">Replay</button>
+ <div class="pb" id="pb" role="progressbar" aria-label="Progress"><div id="bar"></div></div>
+</div>
+
+<script>
+const LOGO="/images/arrmora-logo.jpg";
+document.querySelectorAll('.lg').forEach(i=>i.src=LOGO);
+const R=(a,b)=>a+Math.random()*(b-a),PAL=['#ffd166','#ff8fab','#8ee3c4','#b9f27c','#ffb347','#a5b4ff'];
+function mk(id,cls,n,pal){const el=document.getElementById(id);for(let i=0;i<n;i++){const s=document.createElement('span');s.className=cls;s.style.cssText=`left:${R(2,98)}%;--d:${R(0,6)}s;--t:${R(6,11)}s;--x:${R(-8,8)}cqw`+(pal?`;background:${PAL[i%PAL.length]}`:'');el.appendChild(s)}}
+mk('ht','ht',14);mk('fl','fly',18);mk('cf','fall',22,1);
+const bt=document.getElementById('bt'),cols=['#ff9eb5','#ffd166','#8ee3c4','#b9f27c','#a5b4ff','#ffb347'];
+for(let i=0;i<24;i++){const a=i/24*Math.PI*2,d=R(22,36),s=document.createElement('span');s.className='pt';s.style.cssText=`--r:${a*57}deg;--dx:${Math.cos(a)*d}cqw;--dy:${Math.sin(a)*d*.62}cqw;--d:${.3+R(0,.5)}s;background:${cols[i%6]}`;bt.appendChild(s)}
+document.querySelectorAll('.sc').forEach(sc=>{(sc.dataset.c||'').split(',').forEach(c=>{const b=document.createElement('div');b.className='bl';const z=R(24,38);b.style.cssText=`width:${z}cqw;height:${z}cqw;left:${R(-5,80)}%;top:${R(-10,70)}%;background:${c};--t:${R(7,13)}s;--x:${R(-12,12)}cqw;--y:${R(-8,8)}cqw`;sc.prepend(b)})});
+document.querySelectorAll('h1[data-d]').forEach(h=>{const b=+h.dataset.d;h.innerHTML=h.textContent.split(' ').map((w,i)=>`<span class="wd" style="--d:${(b+i*.16).toFixed(2)}s">${w}</span>`).join(' ')});
+
+const S=[...document.querySelectorAll('.sc')],D=[6.5,6.5,5.5,6.5,5.5,6.5,7],T=D.reduce((a,b)=>a+b);
+const bar=document.getElementById('bar'),pp=document.getElementById('pp');
+let t=0,play=true,last=performance.now(),cur=-1;
+function show(i){if(i===cur)return;S.forEach(s=>s.classList.remove('on'));void document.body.offsetWidth;S[i].classList.add('on');cur=i}
+function idx(x){let a=0,i=0;for(;i<D.length-1;i++){if(x<a+D[i])break;a+=D[i]}return[i,a]}
+function tick(n){const dt=Math.min((n-last)/1000,.1);last=n;
+ if(play){t+=dt;if(t>=T){t=T-.01;play=false;pp.textContent='Play'}}
+ show(idx(t)[0]);bar.style.width=(t/T*100)+'%';requestAnimationFrame(tick)}
+pp.onclick=()=>{if(t>=T-.05){t=0;cur=-1}play=!play;pp.textContent=play?'Pause':'Play'};
+document.getElementById('rp').onclick=()=>{t=0;cur=-1;play=true;pp.textContent='Pause'};
+document.getElementById('pb').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();t=idx((e.clientX-r.left)/r.width*T)[1];cur=-1};
+requestAnimationFrame(tick);
+</script>
+</body></html>
