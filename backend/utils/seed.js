@@ -76,6 +76,23 @@ const seedDatabase = async () => {
     categories[c.slug] = doc._id;
   }
 
+  const subData = [
+    { name: 'Face Elixirs & Serums', slug: 'face-elixirs-serums', parent: categories['botanical-skincare'], displayOrder: 1 },
+    { name: 'Creams, Mists & Masks', slug: 'creams-mists-masks', parent: categories['botanical-skincare'], displayOrder: 2 },
+    { name: 'Hair Oils & Scalp Tonics', slug: 'hair-oils-scalp-tonics', parent: categories['organic-hair-rituals'], displayOrder: 3 },
+    { name: 'Cleansers, Masks & Mists', slug: 'cleansers-masks-mist', parent: categories['organic-hair-rituals'], displayOrder: 4 },
+    { name: 'Extraits & Parfums', slug: 'extraits-parfums', parent: categories['artisanal-fragrances'], displayOrder: 5 },
+    { name: 'Attars & Linen Mists', slug: 'attars-linen-mists', parent: categories['artisanal-fragrances'], displayOrder: 6 },
+    { name: 'Matcha & Green Teas', slug: 'ceremonial-matcha-green', parent: categories['wellness-tea'], displayOrder: 7 },
+    { name: 'Herbal Tisanes & Adaptogens', slug: 'herbal-tisanes-adaptogens', parent: categories['wellness-tea'], displayOrder: 8 },
+  ];
+
+  const subcategories = {};
+  for (const s of subData) {
+    const doc = await Category.findOneAndUpdate({ slug: s.slug }, { ...s, isVisible: true }, { upsert: true, new: true });
+    subcategories[s.slug] = doc._id;
+  }
+
   const productsData = [
     // --- 1. BOTANICAL SKINCARE (4 unique products) ---
     {
@@ -240,6 +257,7 @@ const seedDatabase = async () => {
       stock: 28,
       images: [{ url: 'https://images.unsplash.com/photo-1594035910387-fea47794261f?w=900&q=80', isPrimary: true }],
       isFeatured: true,
+      isTrending: true,
       isBestSeller: true,
       ratingAverage: 4.8,
       ratingCount: 24,
@@ -276,6 +294,8 @@ const seedDatabase = async () => {
       stock: 22,
       images: [{ url: 'https://images.unsplash.com/photo-1592945403244-b3fbafd7f539?w=900&q=80', isPrimary: true }],
       isFeatured: true,
+      isNewArrival: true,
+      isBestSeller: true,
       ratingAverage: 4.9,
       ratingCount: 18,
       soldCount: 44,
@@ -292,6 +312,8 @@ const seedDatabase = async () => {
       sellingPrice: 1499,
       stock: 40,
       images: [{ url: 'https://images.unsplash.com/photo-1615634260167-c8cdede054de?w=900&q=80', isPrimary: true }],
+      isTrending: true,
+      isNewArrival: true,
       ratingAverage: 4.7,
       ratingCount: 11,
       soldCount: 29,
@@ -647,8 +669,22 @@ const seedDatabase = async () => {
     },
   ];
 
-  for (const prod of productsData) {
-    await Product.findOneAndUpdate({ slug: prod.slug }, prod, { upsert: true, new: true });
+  const subByCategory = {
+    [categories['botanical-skincare']]: [subcategories['face-elixirs-serums'], subcategories['creams-mists-masks']],
+    [categories['organic-hair-rituals']]: [subcategories['hair-oils-scalp-tonics'], subcategories['cleansers-masks-mist']],
+    [categories['artisanal-fragrances']]: [subcategories['extraits-parfums'], subcategories['attars-linen-mists']],
+    [categories['wellness-tea']]: [subcategories['ceremonial-matcha-green'], subcategories['herbal-tisanes-adaptogens']],
+  };
+
+  for (let idx = 0; idx < productsData.length; idx++) {
+    const prod = productsData[idx];
+    const pair = subByCategory[prod.category];
+    const subId = pair ? pair[idx % pair.length] : null;
+    await Product.findOneAndUpdate(
+      { slug: prod.slug },
+      { ...prod, ...(subId && { subcategory: subId }) },
+      { upsert: true, new: true }
+    );
   }
   console.log(`Seeded ${productsData.length} unique products across 4 categories.`);
 

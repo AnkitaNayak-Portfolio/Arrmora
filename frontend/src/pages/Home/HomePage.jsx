@@ -6,6 +6,7 @@ import { ArrowRight, Sparkles, ShieldCheck, Leaf, Star } from 'lucide-react';
 import api from '../../services/api';
 import { addToCart } from '../../store/cartSlice';
 import AnimatedCard from '../../components/AnimatedCard';
+import { PromoBanner } from '../../components/PromoBanner';
 import HeroSection from '../../components/HeroModule/hero';
 import { DEFAULT_SCENES } from '../../components/HeroModule/hero/scenes';
 import ProductShowcase from '../../components/HeroModule/showcase';
@@ -47,7 +48,7 @@ export default function HomePage() {
   const [saleProducts, setSaleProducts] = useState([]);
 
   useEffect(() => {
-    api.get('/categories').then(({ data }) => setCategories(data.categories?.slice(0, 4) || [])).catch(() => {});
+    api.get('/categories').then(({ data }) => setCategories((data.categories || []).filter((c) => !c.parent).slice(0, 4))).catch(() => {});
     api.get('/products?featured=true&limit=32').then(({ data }) => setFeatured(data.products || [])).catch(() => {});
     api.get('/products?trending=true&limit=32').then(({ data }) => setTrending(data.products || [])).catch(() => {});
     api.get('/products?bestSeller=true&limit=16').then(({ data }) => setBestSellers(data.products || [])).catch(() => {});
@@ -55,7 +56,7 @@ export default function HomePage() {
       const all = data.products || [];
       const flagged = all.filter((p) => p.newArrival);
       const rest = all.filter((p) => !p.newArrival);
-      setNewArrivals([...flagged, ...rest].slice(0, 16));
+      setNewArrivals([...flagged, ...rest].slice(0, 24));
       setSaleProducts(all.filter((p) => Number(p.regularPrice) > Number(p.sellingPrice)));
     }).catch(() => {});
   }, []);
@@ -96,6 +97,32 @@ export default function HomePage() {
           </motion.div>
         </div>
       </motion.section>
+
+      {/* 2B. COLORFUL EDITORIAL PROMO BANNERS */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-4">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <PromoBanner
+            theme="emerald"
+            badge="Pure Organic Atelier"
+            title="Nature, Distilled to Luxury."
+            subtitle="Cold-pressed botanical skincare, hair oils, parfums & ceremonial teas crafted in small batches."
+            ctaLabel="Start Shopping"
+            to="/shop"
+            art="dropper"
+            highlight="100% Organic"
+          />
+          <PromoBanner
+            theme="saffron"
+            badge="Curated Worlds"
+            title="Explore Our Collections"
+            subtitle="Discover four signature apothecary rituals tailored for skin, hair, scent, and daily calm."
+            ctaLabel="Browse Collections"
+            to="/categories"
+            art="jar"
+            highlight="4 Collections"
+          />
+        </div>
+      </section>
 
       {/* 3. FEATURED CATEGORIES (CANVAS-ANIMATED CARDS + SHOP NOW) */}
       {categories.length > 0 && (
@@ -151,6 +178,32 @@ export default function HomePage() {
           </motion.div>
         </section>
       )}
+
+      {/* 3B. NEW ARRIVALS & BEST SELLERS SPOTLIGHT BANNERS */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-6">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <PromoBanner
+            theme="lavender"
+            badge="Just Landed"
+            title="New Arrivals"
+            subtitle="Be the first to experience our latest cold-pressed harvests and seasonal formulations."
+            ctaLabel="Shop New Arrivals"
+            to="/shop?sort=newest"
+            art="perfume"
+            highlight="Fresh Harvest"
+          />
+          <PromoBanner
+            theme="rose"
+            badge="Top Picks"
+            title="Best Sellers"
+            subtitle="Customer-loved elixirs and parfums trusted for purity, potency, and lasting radiance."
+            ctaLabel="Shop Best Sellers"
+            to="/shop?sort=popularity"
+            art="pump"
+            highlight="#1 Loved"
+          />
+        </div>
+      </section>
 
       {/* 4. TRENDING, BEST SELLERS, NEW ARRIVALS & SALE SHOWCASE */}
       <ProductShowcase
@@ -232,11 +285,23 @@ export default function HomePage() {
       {/* 6. CLIENT TESTIMONIALS */}
       <section className="bg-[#EFECE6]/50 py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-12">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.65 }}
+            className="text-center mb-12"
+          >
             <p className="text-xs uppercase tracking-[0.25em] text-[#C5A880] mb-2">Client Voices</p>
             <h2 className="font-editorial text-3xl sm:text-4xl">Trusted Rituals</h2>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          </motion.div>
+          <motion.div
+            variants={staggerContainer}
+            initial="hidden"
+            whileInView="show"
+            viewport={{ once: true, amount: 0.2 }}
+            className="grid grid-cols-1 md:grid-cols-3 gap-8"
+          >
             {[
               {
                 quote: 'The Saffron & Rosehip Elixir transformed my evening routine. Pure luxury in every drop.',
@@ -251,7 +316,13 @@ export default function HomePage() {
                 author: 'Meera K., Bengaluru',
               },
             ].map((t) => (
-              <div key={t.author} className="bg-[#FAF8F5] p-8 border border-[#1B3022]/10 space-y-4">
+              <motion.div
+                key={t.author}
+                variants={fadeUpItem}
+                whileHover={{ y: -6 }}
+                transition={{ duration: 0.35 }}
+                className="bg-[#FAF8F5] p-8 border border-[#1B3022]/10 space-y-4 shadow-xs hover:shadow-lg transition-shadow"
+              >
                 <div className="flex gap-1 text-[#C5A880]">
                   {[...Array(5)].map((_, i) => (
                     <Star key={i} className="w-3.5 h-3.5 fill-current" />
@@ -259,50 +330,61 @@ export default function HomePage() {
                 </div>
                 <p className="text-sm text-[#1B3022]/85 leading-relaxed">"{t.quote}"</p>
                 <p className="text-xs uppercase tracking-widest text-[#5C665E]">{t.author}</p>
-              </div>
+              </motion.div>
             ))}
-          </div>
+          </motion.div>
         </div>
       </section>
 
       {/* 8. PRIVATE OFFER BANNER & INSTAGRAM JOURNAL */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 space-y-16">
-        <div className="bg-[#1B3022] text-[#FAF8F5] p-10 sm:p-14 flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="space-y-2 text-center md:text-left">
-            <p className="text-xs uppercase tracking-[0.25em] text-[#C5A880]">Welcome Privilege</p>
-            <h3 className="font-editorial text-3xl">Enjoy 10% Off Your First Ritual</h3>
-            <p className="text-sm text-[#FAF8F5]/75">Use code <strong className="text-[#C5A880]">ARRMORA10</strong> at checkout on orders above ₹1,000.</p>
-          </div>
-          <Link
-            to="/shop"
-            className="px-8 py-4 bg-[#C5A880] text-[#1B3022] text-xs uppercase tracking-widest font-medium hover:bg-[#d6bc98] transition-colors shrink-0"
-          >
-            Claim Offer
-          </Link>
-        </div>
+        <PromoBanner
+          theme="terracotta"
+          badge="Welcome Privilege · Code ARRMORA10"
+          title="Enjoy 10% Off Your First Ritual"
+          subtitle="Use code ARRMORA10 at checkout on orders above ₹1,000, plus complimentary express shipping above ₹1,499."
+          ctaLabel="Claim 10% Off"
+          to="/shop?sale=true&sort=discount"
+          art="tin"
+          highlight="Save 10%+"
+        />
 
         <div>
-          <div className="text-center mb-8">
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.6 }}
+            className="text-center mb-8"
+          >
             <p className="text-xs uppercase tracking-[0.25em] text-[#C5A880] mb-1">@arrmora.organic</p>
             <h3 className="font-editorial text-2xl sm:text-3xl text-[#1B3022]">From the Botanical Journal</h3>
-          </div>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          </motion.div>
+          <motion.div
+            variants={staggerContainer}
+            initial="hidden"
+            whileInView="show"
+            viewport={{ once: true, amount: 0.2 }}
+            className="grid grid-cols-2 md:grid-cols-4 gap-4"
+          >
             {[
               'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?w=600&q=80',
               'https://images.unsplash.com/photo-1526947425960-945c6e72858f?w=600&q=80',
               'https://images.unsplash.com/photo-1594035910387-fea47794261f?w=600&q=80',
               'https://images.unsplash.com/photo-1544787219-7f47ccb76574?w=600&q=80',
             ].map((src, idx) => (
-              <Link key={idx} to="/shop" className="aspect-square overflow-hidden bg-[#EFECE6] group">
-                <img
-                  src={src}
-                  alt="ARRMORA Botanical Journal"
-                  loading="lazy"
-                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                />
-              </Link>
+              <motion.div key={idx} variants={fadeUpItem} whileHover={{ y: -4 }} transition={{ duration: 0.3 }}>
+                <Link to="/shop" className="block aspect-square overflow-hidden bg-[#EFECE6] group shadow-xs hover:shadow-lg transition-shadow">
+                  <img
+                    src={src}
+                    alt="ARRMORA Botanical Journal"
+                    loading="lazy"
+                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                  />
+                </Link>
+              </motion.div>
             ))}
-          </div>
+          </motion.div>
         </div>
       </section>
     </div>

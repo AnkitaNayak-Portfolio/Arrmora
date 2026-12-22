@@ -13,6 +13,9 @@ export default function CartDrawer() {
     (sum, item) => sum + (item.product?.sellingPrice ?? item.priceSnapshot) * item.quantity,
     0
   );
+  const freeThreshold = 1499;
+  const remainingForFree = Math.max(0, freeThreshold - subtotal);
+  const progressPct = Math.min(100, Math.round((subtotal / freeThreshold) * 100));
 
   return (
     <AnimatePresence>
@@ -41,6 +44,24 @@ export default function CartDrawer() {
                 <X className="w-5 h-5" />
               </button>
             </div>
+
+            {items.length > 0 && (
+              <div className="px-6 py-3 bg-[#EFECE6]/70 border-b border-[#1A1A18]/10 space-y-1.5">
+                <p className="text-xs text-[#1B3022]">
+                  {remainingForFree === 0
+                    ? '✓ Complimentary Express Shipping unlocked!'
+                    : `Add ${formatPrice(remainingForFree)} more for Complimentary Express Shipping`}
+                </p>
+                <div className="h-1.5 w-full rounded-full bg-[#1B3022]/15 overflow-hidden">
+                  <motion.div
+                    initial={{ width: 0 }}
+                    animate={{ width: `${progressPct}%` }}
+                    transition={{ duration: 0.45, ease: 'easeOut' }}
+                    className="h-full rounded-full bg-[#1B3022]"
+                  />
+                </div>
+              </div>
+            )}
 
             <div className="flex-1 overflow-y-auto p-6 space-y-6">
               {items.length === 0 ? (
@@ -118,7 +139,10 @@ export default function CartDrawer() {
             </div>
 
             {items.length > 0 && (
-              <div className="p-6 border-t border-[#1A1A18]/10 bg-[#EFECE6]/50 space-y-4">
+              <div className="p-6 border-t border-[#1A1A18]/10 bg-[#EFECE6]/50 space-y-3">
+                <p className="text-[11px] text-[#5C665E] text-center">
+                  Use code <strong className="text-[#1B3022]">ARRMORA10</strong> at checkout for 10% off
+                </p>
                 <div className="flex justify-between text-sm">
                   <span className="text-[#6E6D68]">Subtotal</span>
                   <span className="font-medium">{formatPrice(subtotal)}</span>

@@ -1,39 +1,133 @@
 import { useEffect, useState } from 'react';
+import { Sparkles, Plus, Trash2, Eye, EyeOff } from 'lucide-react';
 import api from '../../services/api';
 
 export function AdminCategoriesPage() {
   const [categories, setCategories] = useState([]);
-  const [name, setName] = useState('');
+  const [form, setForm] = useState({ name: '', parent: '', description: '', image: '' });
   const load = () => api.get('/categories?all=true').then(({ data }) => setCategories(data.categories || []));
   useEffect(() => { load(); }, []);
 
+  const parents = categories.filter((c) => !c.parent);
+  const childrenByParent = categories.reduce((acc, c) => {
+    const pid = c.parent?._id || c.parent;
+    if (pid) acc[pid] = [...(acc[pid] || []), c];
+    return acc;
+  }, {});
+
   const create = async (e) => {
     e.preventDefault();
-    await api.post('/admin/categories', { name });
-    setName('');
+    await api.post('/admin/categories', {
+      name: form.name,
+      parent: form.parent || null,
+      description: form.description,
+      image: form.image,
+    });
+    setForm({ name: '', parent: '', description: '', image: '' });
+    load();
+  };
+
+  const toggleVisibility = async (cat) => {
+    await api.put(`/admin/categories/${cat._id}`, { isVisible: !cat.isVisible });
+    load();
+  };
+
+  const remove = async (id) => {
+    await api.delete(`/admin/categories/${id}`);
     load();
   };
 
   return (
     <div className="space-y-6">
-      <h1 className="font-editorial text-3xl">Categories</h1>
-      <form onSubmit={create} className="flex gap-3 bg-white p-4 border border-black/5">
+      <div>
+        <h1 className="font-editorial text-3xl text-[#1B3022]">Categories &amp; Subcategories</h1>
+        <p className="text-xs text-[#6E6D68] mt-1">Create main collections or nest subcategories under any parent category.</p>
+      </div>
+
+      <form onSubmit={create} className="bg-white p-5 rounded-xl border border-black/5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
         <input
           required
-          placeholder="New Category Name"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          className="flex-1 border px-3 py-2 text-sm"
+          placeholder="Category or Subcategory Name"
+          value={form.name}
+          onChange={(e) => setForm({ ...form, name: e.target.value })}
+          className="border rounded-lg px-3 py-2 text-sm"
         />
-        <button className="px-6 py-2 bg-[#1A1A18] text-white text-xs uppercase tracking-widest">
-          Add
+        <select
+          value={form.parent}
+          onChange={(e) => setForm({ ...form, parent: e.target.value })}
+          className="border rounded-lg px-3 py-2 text-sm bg-white"
+        >
+          <option value="">Main Category (No Parent)</option>
+          {parents.map((p) => (
+            <option key={p._id} value={p._id}>
+              Subcategory of: {p.name}
+            </option>
+          ))}
+        </select>
+        <input
+          placeholder="Short Description"
+          value={form.description}
+          onChange={(e) => setForm({ ...form, description: e.target.value })}
+          className="border rounded-lg px-3 py-2 text-sm"
+        />
+        <input
+          placeholder="Image URL (optional)"
+          value={form.image}
+          onChange={(e) => setForm({ ...form, image: e.target.value })}
+          className="border rounded-lg px-3 py-2 text-sm"
+        />
+        <button className="inline-flex items-center justify-center gap-1.5 px-5 py-2 rounded-lg bg-[#1B3022] text-white text-xs uppercase tracking-widest hover:bg-[#2C4735]">
+          <Plus className="w-4 h-4" /> Add
         </button>
       </form>
-      <div className="bg-white border border-black/5 divide-y">
-        {categories.map((c) => (
-          <div key={c._id} className="p-4 flex justify-between text-sm">
-            <span>{c.name}</span>
-            <span className="text-xs text-[#6E6D68]">{c.slug}</span>
+
+      <div className="bg-white rounded-xl border border-black/5 divide-y">
+        {parents.map((c) => (
+          <div key={c._id} className="p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                {c.image && <img src={c.image} alt={c.name} className="w-10 h-10 rounded-lg object-cover bg-[#EFECE6]" />}
+                <div>
+                  <span className="font-medium text-sm text-[#1B3022]">{c.name}</span>
+                  <span className="ml-2 text-xs text-[#6E6D68]">/{c.slug}</span>
+                  {c.description && <p className="text-xs text-[#6E6D68]">{c.description}</p>}
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => toggleVisibility(c)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded border text-xs hover:bg-[#FAF8F5]"
+                >
+                  {c.isVisible ? <Eye className="w-3.5 h-3.5 text-emerald-700" /> : <EyeOff className="w-3.5 h-3.5 text-amber-700" />}
+                  {c.isVisible ? 'Visible' : 'Hidden'}
+                </button>
+                <button onClick={() => remove(c._id)} className="p-1.5 text-red-600 hover:bg-red-50 rounded">
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Subcategories */}
+            {(childrenByParent[c._id] || []).length > 0 && (
+              <div className="ml-6 pl-4 border-l-2 border-[#C5A880]/40 space-y-2">
+                {childrenByParent[c._id].map((sub) => (
+                  <div key={sub._id} className="flex items-center justify-between text-xs bg-[#FAF8F5] px-3 py-2 rounded-lg">
+                    <div>
+                      <span className="font-medium text-[#1B3022]">↳ {sub.name}</span>
+                      <span className="ml-2 text-[#6E6D68]">/{sub.slug}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button onClick={() => toggleVisibility(sub)} className="underline">
+                        {sub.isVisible ? 'Visible' : 'Hidden'}
+                      </button>
+                      <button onClick={() => remove(sub._id)} className="text-red-600">
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         ))}
       </div>
@@ -42,37 +136,132 @@ export function AdminCategoriesPage() {
 }
 
 export function AdminInventoryPage() {
+  const [products, setProducts] = useState([]);
   const [logs, setLogs] = useState([]);
-  useEffect(() => {
-    api.get('/admin/inventory/logs').then(({ data }) => setLogs(data.logs || []));
-  }, []);
+  const [adjustQty, setAdjustQty] = useState({});
+  const [adjustNote, setAdjustNote] = useState({});
+
+  const load = () => {
+    api.get('/products?all=true&limit=100').then(({ data }) => setProducts(data.products || [])).catch(() => {});
+    api.get('/admin/inventory/logs').then(({ data }) => setLogs(data.logs || [])).catch(() => {});
+  };
+
+  useEffect(load, []);
+
+  const handleAdjust = async (productId, delta) => {
+    const qty = Number(delta ?? adjustQty[productId] ?? 0);
+    if (!qty) return;
+    await api.post('/admin/inventory/adjust', {
+      productId,
+      quantityChange: qty,
+      note: adjustNote[productId] || 'Manual stock adjustment',
+    });
+    setAdjustQty((prev) => ({ ...prev, [productId]: '' }));
+    setAdjustNote((prev) => ({ ...prev, [productId]: '' }));
+    load();
+  };
 
   return (
-    <div className="space-y-6">
-      <h1 className="font-editorial text-3xl">Inventory Movement History</h1>
-      <div className="bg-white border border-black/5 overflow-x-auto">
+    <div className="space-y-8">
+      <div>
+        <h1 className="font-editorial text-3xl text-[#1B3022]">Inventory &amp; Stock Control</h1>
+        <p className="text-xs text-[#6E6D68] mt-1">Monitor live product stock levels, restock low items, and audit movement history.</p>
+      </div>
+
+      {/* Live Product Stock Table */}
+      <div className="bg-white rounded-xl border border-black/5 overflow-x-auto shadow-xs">
         <table className="w-full text-left text-sm">
           <thead>
-            <tr className="border-b text-xs uppercase text-[#6E6D68]">
+            <tr className="border-b text-xs uppercase text-[#6E6D68] bg-[#FAF8F5]">
+              <th className="p-4">Product</th>
               <th className="p-4">SKU</th>
-              <th className="p-4">Type</th>
-              <th className="p-4">Change</th>
-              <th className="p-4">New Stock</th>
-              <th className="p-4">Note</th>
+              <th className="p-4">Current Stock</th>
+              <th className="p-4">Quick Adjust (+ / -)</th>
             </tr>
           </thead>
           <tbody>
-            {logs.map((l) => (
-              <tr key={l._id} className="border-b border-black/5">
-                <td className="p-4 font-medium">{l.sku}</td>
-                <td className="p-4 text-xs">{l.type}</td>
-                <td className="p-4">{l.quantityChange}</td>
-                <td className="p-4">{l.newStock}</td>
-                <td className="p-4 text-xs text-[#6E6D68]">{l.note}</td>
+            {products.map((p) => (
+              <tr key={p._id} className="border-b border-black/5">
+                <td className="p-4 font-medium">{p.name}</td>
+                <td className="p-4 text-xs text-[#6E6D68]">{p.sku}</td>
+                <td className="p-4">
+                  <span
+                    className={`text-xs px-2.5 py-1 rounded-full font-medium ${
+                      p.stock === 0
+                        ? 'bg-red-100 text-red-700'
+                        : p.stock <= 5
+                          ? 'bg-amber-100 text-amber-800'
+                          : 'bg-emerald-100 text-emerald-800'
+                    }`}
+                  >
+                    {p.stock === 0 ? 'Out of stock' : `${p.stock} in stock`}
+                  </span>
+                </td>
+                <td className="p-4">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleAdjust(p._id, 10)}
+                      className="px-2.5 py-1 rounded border text-xs hover:bg-[#1B3022] hover:text-white"
+                    >
+                      +10
+                    </button>
+                    <input
+                      type="number"
+                      placeholder="± Qty"
+                      value={adjustQty[p._id] || ''}
+                      onChange={(e) => setAdjustQty({ ...adjustQty, [p._id]: e.target.value })}
+                      className="w-20 border rounded px-2 py-1 text-xs"
+                    />
+                    <input
+                      placeholder="Reason"
+                      value={adjustNote[p._id] || ''}
+                      onChange={(e) => setAdjustNote({ ...adjustNote, [p._id]: e.target.value })}
+                      className="w-32 border rounded px-2 py-1 text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleAdjust(p._id)}
+                      className="px-3 py-1 rounded bg-[#1B3022] text-white text-xs"
+                    >
+                      Apply
+                    </button>
+                  </div>
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
+      </div>
+
+      <div className="space-y-3">
+        <h2 className="font-editorial text-2xl text-[#1B3022]">Inventory Movement History</h2>
+        <div className="bg-white rounded-xl border border-black/5 overflow-x-auto shadow-xs">
+          <table className="w-full text-left text-sm">
+            <thead>
+              <tr className="border-b text-xs uppercase text-[#6E6D68] bg-[#FAF8F5]">
+                <th className="p-4">SKU</th>
+                <th className="p-4">Type</th>
+                <th className="p-4">Change</th>
+                <th className="p-4">New Stock</th>
+                <th className="p-4">Note</th>
+              </tr>
+            </thead>
+            <tbody>
+              {logs.map((l) => (
+                <tr key={l._id} className="border-b border-black/5">
+                  <td className="p-4 font-medium">{l.sku}</td>
+                  <td className="p-4 text-xs">{l.type}</td>
+                  <td className={`p-4 font-medium ${l.quantityChange >= 0 ? 'text-emerald-700' : 'text-red-600'}`}>
+                    {l.quantityChange >= 0 ? `+${l.quantityChange}` : l.quantityChange}
+                  </td>
+                  <td className="p-4">{l.newStock}</td>
+                  <td className="p-4 text-xs text-[#6E6D68]">{l.note}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );
@@ -123,20 +312,47 @@ export function AdminCustomersPage() {
 
 export function AdminCouponsPage() {
   const [coupons, setCoupons] = useState([]);
-  const [form, setForm] = useState({ code: '', type: 'percentage', value: '', minOrderAmount: '', expiresAt: '' });
+  const [form, setForm] = useState({
+    code: '',
+    type: 'percentage',
+    value: '',
+    minOrderAmount: '',
+    maxDiscountAmount: '',
+    usageLimit: '',
+    expiresAt: '',
+  });
   const load = () => api.get('/admin/coupons').then(({ data }) => setCoupons(data.coupons || []));
   useEffect(() => { load(); }, []);
+
+  const generateCode = () => {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let suffix = '';
+    for (let i = 0; i < 6; i++) suffix += chars[Math.floor(Math.random() * chars.length)];
+    setForm((prev) => ({ ...prev, code: `ARRMORA-${suffix}` }));
+  };
 
   const create = async (e) => {
     e.preventDefault();
     await api.post('/admin/coupons', {
       code: form.code.toUpperCase(),
       type: form.type,
-      value: Number(form.value),
+      value: Number(form.value || 0),
       minOrderAmount: Number(form.minOrderAmount || 0),
-      expiresAt: form.expiresAt || new Date(Date.now() + 90 * 86400000).toISOString(),
+      ...(form.maxDiscountAmount && { maxDiscountAmount: Number(form.maxDiscountAmount) }),
+      ...(form.usageLimit && { usageLimit: Number(form.usageLimit) }),
+      expiresAt: form.expiresAt
+        ? new Date(form.expiresAt).toISOString()
+        : new Date(Date.now() + 90 * 86400000).toISOString(),
     });
-    setForm({ code: '', type: 'percentage', value: '', minOrderAmount: '', expiresAt: '' });
+    setForm({
+      code: '',
+      type: 'percentage',
+      value: '',
+      minOrderAmount: '',
+      maxDiscountAmount: '',
+      usageLimit: '',
+      expiresAt: '',
+    });
     load();
   };
 
@@ -147,28 +363,82 @@ export function AdminCouponsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="font-editorial text-3xl">Coupons</h1>
-      <form onSubmit={create} className="bg-white p-4 border border-black/5 grid grid-cols-1 sm:grid-cols-5 gap-3">
-        <input required placeholder="Code (e.g. SAVE15)" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} className="border px-3 py-2 text-sm" />
-        <select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })} className="border px-3 py-2 text-sm">
-          <option value="percentage">Percentage (%)</option>
-          <option value="fixed">Fixed (₹)</option>
-          <option value="free_shipping">Free Shipping</option>
-        </select>
-        <input required type="number" placeholder="Value" value={form.value} onChange={(e) => setForm({ ...form, value: e.target.value })} className="border px-3 py-2 text-sm" />
-        <input type="number" placeholder="Min Order (₹)" value={form.minOrderAmount} onChange={(e) => setForm({ ...form, minOrderAmount: e.target.value })} className="border px-3 py-2 text-sm" />
-        <button className="px-4 py-2 bg-[#1B3022] text-white text-xs uppercase tracking-widest">Create</button>
-      </form>
-      <div className="bg-white border border-black/5 divide-y">
-        {coupons.map((c) => (
-          <div key={c._id} className="p-4 flex justify-between items-center text-sm">
-            <div>
-              <span className="font-medium">{c.code}</span>
-              <span className="ml-3 text-xs text-[#6E6D68]">{c.type} · {c.value}</span>
-            </div>
-            <button onClick={() => remove(c._id)} className="text-xs text-red-600">Delete</button>
+      <div>
+        <h1 className="font-editorial text-3xl text-[#1B3022]">Coupons &amp; Promo Generator</h1>
+        <p className="text-xs text-[#6E6D68] mt-1">Generate discount codes, set minimum order thresholds, usage caps, and expiry dates.</p>
+      </div>
+      <form onSubmit={create} className="bg-white p-5 rounded-xl border border-black/5 space-y-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="flex gap-1.5">
+            <input
+              required
+              placeholder="Code (e.g. SAVE15)"
+              value={form.code}
+              onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })}
+              className="flex-1 border rounded-lg px-3 py-2 text-sm"
+            />
+            <button
+              type="button"
+              onClick={generateCode}
+              title="Generate Random Code"
+              className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-[#C5A880] text-xs font-medium text-[#1B3022] hover:bg-[#FAF8F5]"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-[#C5A880]" /> Generate
+            </button>
           </div>
-        ))}
+          <select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })} className="border rounded-lg px-3 py-2 text-sm bg-white">
+            <option value="percentage">Percentage (%)</option>
+            <option value="fixed">Fixed (₹)</option>
+            <option value="free_shipping">Free Shipping</option>
+          </select>
+          <input required type="number" placeholder="Discount Value" value={form.value} onChange={(e) => setForm({ ...form, value: e.target.value })} className="border rounded-lg px-3 py-2 text-sm" />
+          <input type="number" placeholder="Min Order (₹)" value={form.minOrderAmount} onChange={(e) => setForm({ ...form, minOrderAmount: e.target.value })} className="border rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+          <input type="number" placeholder="Max Discount Cap (₹, optional)" value={form.maxDiscountAmount} onChange={(e) => setForm({ ...form, maxDiscountAmount: e.target.value })} className="border rounded-lg px-3 py-2 text-sm" />
+          <input type="number" placeholder="Usage Limit (optional)" value={form.usageLimit} onChange={(e) => setForm({ ...form, usageLimit: e.target.value })} className="border rounded-lg px-3 py-2 text-sm" />
+          <input type="date" value={form.expiresAt} onChange={(e) => setForm({ ...form, expiresAt: e.target.value })} className="border rounded-lg px-3 py-2 text-sm" />
+          <button className="px-4 py-2 rounded-lg bg-[#1B3022] text-white text-xs uppercase tracking-widest hover:bg-[#2C4735]">
+            Create Coupon
+          </button>
+        </div>
+      </form>
+      <div className="bg-white rounded-xl border border-black/5 overflow-x-auto shadow-xs">
+        <table className="w-full text-left text-sm">
+          <thead>
+            <tr className="border-b text-xs uppercase text-[#6E6D68] bg-[#FAF8F5]">
+              <th className="p-4">Code</th>
+              <th className="p-4">Discount</th>
+              <th className="p-4">Min Order</th>
+              <th className="p-4">Usage</th>
+              <th className="p-4">Expires</th>
+              <th className="p-4 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {coupons.map((c) => {
+              const expired = new Date(c.expiresAt) < new Date();
+              return (
+                <tr key={c._id} className="border-b border-black/5">
+                  <td className="p-4 font-semibold text-[#1B3022]">{c.code}</td>
+                  <td className="p-4 text-xs">
+                    {c.type === 'percentage' ? `${c.value}% OFF` : c.type === 'fixed' ? `₹${c.value} OFF` : 'Free Shipping'}
+                  </td>
+                  <td className="p-4 text-xs">₹{c.minOrderAmount || 0}</td>
+                  <td className="p-4 text-xs">{c.usedCount || 0} / {c.usageLimit ?? '∞'}</td>
+                  <td className="p-4 text-xs">
+                    <span className={`px-2 py-0.5 rounded-full ${expired ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-800'}`}>
+                      {expired ? 'Expired' : new Date(c.expiresAt).toLocaleDateString()}
+                    </span>
+                  </td>
+                  <td className="p-4 text-right">
+                    <button onClick={() => remove(c._id)} className="text-xs text-red-600 hover:underline">Delete</button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       </div>
     </div>
   );
@@ -176,14 +446,14 @@ export function AdminCouponsPage() {
 
 export function AdminCmsPage() {
   const [banners, setBanners] = useState([]);
-  const [form, setForm] = useState({ title: '', subtitle: '', placement: 'hero', videoUrl: '/videos/arrmora-hero.mp4' });
+  const [form, setForm] = useState({ title: '', subtitle: '', placement: 'hero', imageUrl: '/images/arrmora_2_full_animation.webp' });
   const load = () => api.get('/admin/banners').then(({ data }) => setBanners(data.banners || []));
   useEffect(() => { load(); }, []);
 
   const save = async (e) => {
     e.preventDefault();
     await api.post('/admin/banners', form);
-    setForm({ title: '', subtitle: '', placement: 'hero', videoUrl: '/videos/arrmora-hero.mp4' });
+    setForm({ title: '', subtitle: '', placement: 'hero', imageUrl: '/images/arrmora_2_full_animation.webp' });
     load();
   };
 

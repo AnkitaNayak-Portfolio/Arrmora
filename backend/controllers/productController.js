@@ -29,8 +29,15 @@ export const getProducts = async (req, res, next) => {
 
     if (category) {
       const catDoc = await Category.findOne({ slug: category });
-      if (catDoc) filter.category = catDoc._id;
-      else if (category.match(/^[0-9a-fA-F]{24}$/)) filter.category = category;
+      if (catDoc) {
+        filter.$and = (filter.$and || []).concat([
+          { $or: [{ category: catDoc._id }, { subcategory: catDoc._id }] },
+        ]);
+      } else if (category.match(/^[0-9a-fA-F]{24}$/)) {
+        filter.$and = (filter.$and || []).concat([
+          { $or: [{ category }, { subcategory: category }] },
+        ]);
+      }
     }
     if (brand) filter.brand = new RegExp(escapeRegex(brand), 'i');
     if (minPrice || maxPrice) {
@@ -64,15 +71,43 @@ export const getProducts = async (req, res, next) => {
     };
 
     const skip = (Number(page) - 1) * Number(limit);
-    const [products, total] = await Promise.all([
-      Product.find(filter)
+    const limitNum = Number(limit);
+
+    const withDiscount = (p) => {
+      if (!p.discountPercent && p.regularPrice > p.sellingPrice && p.regularPrice > 0) {
+        return {
+          ...p,
+          discountPercent: Math.round(((p.regularPrice - p.sellingPrice) / p.regularPrice) * 100),
+        };
+      }
+      return p;
+    };
+
+    let products;
+    let total;
+
+    if (sort === 'discount') {
+      const allMatched = await Product.find(filter)
         .populate('category', 'name slug')
-        .sort(sortMap[sort] || sortMap.newest)
-        .skip(skip)
-        .limit(Number(limit))
-        .lean(),
-      Product.countDocuments(filter),
-    ]);
+        .populate('subcategory', 'name slug')
+        .lean();
+      const computed = allMatched.map(withDiscount).sort((a, b) => b.discountPercent - a.discountPercent);
+      total = computed.length;
+      products = computed.slice(skip, skip + limitNum);
+    } else {
+      const [docs, count] = await Promise.all([
+        Product.find(filter)
+          .populate('category', 'name slug')
+          .populate('subcategory', 'name slug')
+          .sort(sortMap[sort] || sortMap.newest)
+          .skip(skip)
+          .limit(limitNum)
+          .lean(),
+        Product.countDocuments(filter),
+      ]);
+      products = docs.map(withDiscount);
+      total = count;
+    }
 
     res.json({
       success: true,
@@ -80,8 +115,8 @@ export const getProducts = async (req, res, next) => {
       pagination: {
         total,
         page: Number(page),
-        limit: Number(limit),
-        pages: Math.ceil(total / Number(limit)),
+        limit: limitNum,
+        pages: Math.ceil(total / limitNum),
       },
     });
   } catch (err) {

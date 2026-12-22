@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Minus, Plus, Trash2 } from 'lucide-react';
 import { updateCartQty, removeCartItem } from '../../store/cartSlice';
 import { formatPrice } from '../../utils/format';
+import { PromoBanner } from '../../components/PromoBanner';
 
 export default function CartPage() {
   const dispatch = useDispatch();
@@ -13,8 +14,21 @@ export default function CartPage() {
   );
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-      <h1 className="font-editorial text-4xl mb-10">Shopping Bag</h1>
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <div className="mb-8">
+        <PromoBanner
+          theme="emerald"
+          badge="Member Privilege"
+          title="Complimentary Express Shipping"
+          subtitle="Enjoy free insured delivery above ₹1,499 and 10% off with code ARRMORA10."
+          ctaLabel="Add More Rituals"
+          to="/shop"
+          art="tin"
+          highlight="Code: ARRMORA10"
+          compact
+        />
+      </div>
+      <h1 className="font-editorial text-4xl mb-8">Shopping Bag</h1>
       {items.length === 0 ? (
         <div className="text-center py-20 bg-[#EFECE6]/40">
           <p className="text-[#6E6D68] mb-6">Your bag is empty.</p>

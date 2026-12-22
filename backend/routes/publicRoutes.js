@@ -10,6 +10,7 @@ import {
   getSitemapXml,
 } from '../controllers/publicController.js';
 import { submitContactMessage } from '../controllers/contactController.js';
+import { chatWithAssistant } from '../controllers/assistantController.js';
 import { getWishlist, toggleWishlist } from '../controllers/wishlistController.js';
 import {
   getAddresses,
@@ -25,6 +26,7 @@ router.get('/config', getPublicConfig);
 router.get('/banners', getPublicBanners);
 router.post('/newsletter', subscribeNewsletter);
 router.post('/contact', submitContactMessage);
+router.post('/assistant/chat', chatWithAssistant);
 router.post('/shipping/check-pincode', checkPincode);
 router.get('/sitemap.xml', getSitemapXml);
 

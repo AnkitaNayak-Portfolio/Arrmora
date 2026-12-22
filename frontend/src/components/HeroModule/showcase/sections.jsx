@@ -20,7 +20,7 @@ export function BestSellers({ items }) {
   const f = useFilter(items);
   const [picked, setPicked] = useState(null);
   const still = useReducedMotion();
-  const top = f.shown.slice(0, 8);
+  const top = f.shown.slice(0, 6);
   const p = top.find((x) => x.id === picked) || top[0];
   if (!p) return null;
   return (
@@ -29,7 +29,7 @@ export function BestSellers({ items }) {
         <Head title="Best sellers" text="Pick a name to see it up close." />
         <Filters f={f} />
         <div className="as-best__grid">
-          <Link to={linkTo(p)} className={`as-spot ${tone(p)}`} aria-label={`View ${p.name}`} {...(still ? {} : tilt)}>
+          <Link to={linkTo(p)} className={`as-spot ${tone(p)}`} aria-label={`View ${p.name}`}>
             <span className="as-spot__ring" />
             <AnimatePresence mode="wait" initial={false}>
               <motion.span key={p.id} className="as-spot__item" initial={still ? false : { opacity: 0, y: 60, scale: 0.85 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -50, scale: 0.9 }} transition={{ duration: still ? 0 : 0.4, ease: EASE }}>
@@ -151,17 +151,112 @@ export function Sale({ items, onAddToCart }) {
   return (
     <section className="as-band as-sale" aria-label="Sale">
       <div className="as-section">
-        <motion.div className="as-banner" initial="hidden" whileInView="shown" viewport={{ once: true, amount: 0.4 }} variants={{ hidden: { opacity: 0, scale: 0.94 }, shown: { opacity: 1, scale: 1, transition: { duration: 0.9, ease: EASE } } }}>
-          <div>
+        <motion.div
+          className="as-banner"
+          initial="hidden"
+          whileInView="shown"
+          viewport={{ once: true, amount: 0.4 }}
+          variants={{ hidden: { opacity: 0, scale: 0.94 }, shown: { opacity: 1, scale: 1, transition: { duration: 0.9, ease: EASE } } }}
+          animate={still ? undefined : { backgroundPosition: ['0% 50%', '100% 50%', '0% 50%'] }}
+          transition={{ duration: 9, repeat: Infinity, ease: 'easeInOut' }}
+        >
+          {/* Drifting warm amber & gold glows */}
+          <motion.span
+            aria-hidden="true"
+            className="as-banner__orb as-banner__orb--1"
+            animate={still ? undefined : { x: [-40, 75, -40], y: [-25, 35, -25], scale: [1, 1.35, 1] }}
+            transition={{ duration: 5.5, repeat: Infinity, ease: 'easeInOut' }}
+          />
+          <motion.span
+            aria-hidden="true"
+            className="as-banner__orb as-banner__orb--2"
+            animate={still ? undefined : { x: [45, -60, 45], y: [25, -35, 25], scale: [1.2, 0.85, 1.2] }}
+            transition={{ duration: 6.5, repeat: Infinity, ease: 'easeInOut' }}
+          />
+          {/* Rising golden sparks */}
+          {[12, 28, 44, 62, 78, 90].map((leftPct, idx) => (
+            <motion.span
+              key={leftPct}
+              aria-hidden="true"
+              className="as-banner__spark"
+              style={{ left: `${leftPct}%` }}
+              animate={still ? undefined : { y: [30, -150], opacity: [0, 0.9, 0], scale: [0.5, 1.3, 0.5] }}
+              transition={{ duration: 3.4 + (idx % 3) * 0.7, repeat: Infinity, delay: idx * 0.45, ease: 'easeOut' }}
+            />
+          ))}
+          {/* Frequent diagonal shimmer sweep */}
+          <motion.span
+            aria-hidden="true"
+            className="as-banner__shine"
+            animate={still ? undefined : { x: ['-130%', '250%'] }}
+            transition={{ duration: 2.4, repeat: Infinity, repeatDelay: 1.5, ease: 'easeInOut' }}
+          />
+          {/* Expanding pulse ripples behind the % */}
+          {[0, 0.8, 1.6].map((delay, idx) => (
+            <motion.span
+              key={idx}
+              aria-hidden="true"
+              className="as-banner__ripple"
+              animate={still ? undefined : { scale: [0.6, 1.7], opacity: [0.5, 0] }}
+              transition={{ duration: 2.5, repeat: Infinity, delay, ease: 'easeOut' }}
+            />
+          ))}
+          {/* Counter-rotating dashed gold rings behind the % figure */}
+          <motion.svg
+            aria-hidden="true"
+            viewBox="0 0 200 200"
+            className="as-banner__ring"
+            animate={still ? undefined : { rotate: 360 }}
+            transition={{ duration: 12, repeat: Infinity, ease: 'linear' }}
+          >
+            <circle cx="100" cy="100" r="90" fill="none" stroke="rgba(255,226,166,0.65)" strokeWidth="1.6" strokeDasharray="6 10" />
+            <circle cx="100" cy="100" r="72" fill="none" stroke="rgba(255,226,166,0.45)" strokeWidth="1.3" strokeDasharray="32 14" />
+          </motion.svg>
+          <motion.svg
+            aria-hidden="true"
+            viewBox="0 0 200 200"
+            className="as-banner__ring"
+            animate={still ? undefined : { rotate: -360 }}
+            transition={{ duration: 18, repeat: Infinity, ease: 'linear' }}
+          >
+            <circle cx="100" cy="100" r="56" fill="none" stroke="rgba(255,246,232,0.55)" strokeWidth="1.3" strokeDasharray="16 12" />
+            <circle cx="156" cy="100" r="5" fill="#ffe2a6" />
+          </motion.svg>
+
+          <div className="as-banner__copy">
             <div className="as-sale__eyebrow">
               <span>Limited Harvest Archive</span>
-              {countdown && <b>Ends in {countdown}</b>}
+              {countdown && (
+                <motion.b
+                  animate={still ? undefined : { scale: [1, 1.1, 1] }}
+                  transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
+                >
+                  Ends in {countdown}
+                </motion.b>
+              )}
             </div>
-            <h2>Seasonal Sale</h2>
+            <motion.h2
+              animate={still ? undefined : { y: [0, -3, 0] }}
+              transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
+            >
+              Seasonal Sale
+            </motion.h2>
             <p>{items.length} botanical formulations reduced. Highest saving: {off(best)}% off on {best.name} (save {rupees(best.regular - best.price)}).</p>
-            <Link to="/shop" className="as-sale__cta">Explore All Deals <ArrowRight /></Link>
+            <motion.div whileHover={still ? undefined : { scale: 1.07 }} whileTap={still ? undefined : { scale: 0.94 }} style={{ display: 'inline-block' }}>
+              <Link to="/shop?sale=true&sort=discount" className="as-sale__cta">Explore All Deals <ArrowRight /></Link>
+            </motion.div>
           </div>
-          <div className="as-upto"><span>Up to</span><motion.b variants={{ hidden: { y: 80, opacity: 0 }, shown: { y: 0, opacity: 1, transition: { delay: 0.35, duration: 0.9, ease: EASE } } }}>{off(best)}%</motion.b><span>off</span></div>
+          <div className="as-upto">
+            <span>Up to</span>
+            <motion.b
+              variants={{ hidden: { y: 80, opacity: 0 }, shown: { y: 0, opacity: 1, transition: { delay: 0.35, duration: 0.9, ease: EASE } } }}
+              animate={still ? undefined : { y: [-10, 10, -10], scale: [1, 1.08, 1], rotate: [-2, 2, -2] }}
+              transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
+            >
+              {off(best)}%
+            </motion.b>
+            <span>off</span>
+          </div>
         </motion.div>
         <div className="as-sale__bar">
           <Filters f={f} />

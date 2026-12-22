@@ -94,13 +94,20 @@ export default function Navbar({ announcement }) {
           <div className="hidden lg:flex items-center gap-5 xl:gap-7">
             <Link
               to="/"
-              className={`text-[11px] uppercase tracking-[0.14em] whitespace-nowrap transition-colors pb-0.5 ${
+              className={`relative text-[11px] uppercase tracking-[0.14em] whitespace-nowrap transition-colors pb-1 ${
                 location.pathname === '/'
-                  ? 'text-[#1B3022] font-medium border-b-2 border-[#C5A880]'
+                  ? 'text-[#1B3022] font-medium'
                   : 'text-[#1B3022]/75 hover:text-[#1B3022]'
               }`}
             >
               Home
+              {location.pathname === '/' && (
+                <motion.span
+                  layoutId="nav-active-underline"
+                  className="absolute left-0 right-0 -bottom-0.5 h-[2px] bg-[#C5A880]"
+                  transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                />
+              )}
             </Link>
 
             <div
@@ -110,14 +117,21 @@ export default function Navbar({ announcement }) {
             >
               <Link
                 to="/categories"
-                className={`flex items-center gap-1 text-[11px] uppercase tracking-[0.14em] whitespace-nowrap transition-colors pb-0.5 ${
+                className={`relative flex items-center gap-1 text-[11px] uppercase tracking-[0.14em] whitespace-nowrap transition-colors pb-1 ${
                   location.pathname === '/categories'
-                    ? 'text-[#1B3022] font-medium border-b-2 border-[#C5A880]'
+                    ? 'text-[#1B3022] font-medium'
                     : 'text-[#1B3022]/75 hover:text-[#1B3022]'
                 }`}
               >
                 <span>Collections</span>
                 <ChevronDown className="w-3 h-3" />
+                {location.pathname === '/categories' && (
+                  <motion.span
+                    layoutId="nav-active-underline"
+                    className="absolute left-0 right-0 -bottom-0.5 h-[2px] bg-[#C5A880]"
+                    transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                  />
+                )}
               </Link>
 
               <AnimatePresence>
@@ -147,18 +161,30 @@ export default function Navbar({ announcement }) {
             </div>
 
             {navLinks.map((l) => {
-              const active = location.pathname === l.to;
+              const active =
+                l.to === '/shop?sort=newest'
+                  ? location.pathname === '/shop' && location.search.includes('sort=newest')
+                  : l.to === '/shop'
+                    ? location.pathname === '/shop' && !location.search.includes('sort=newest')
+                    : location.pathname === l.to;
               return (
                 <Link
                   key={l.label}
                   to={l.to}
-                  className={`text-[11px] uppercase tracking-[0.14em] whitespace-nowrap transition-colors pb-0.5 ${
+                  className={`relative text-[11px] uppercase tracking-[0.14em] whitespace-nowrap transition-colors pb-1 ${
                     active
-                      ? 'text-[#1B3022] font-medium border-b-2 border-[#C5A880]'
+                      ? 'text-[#1B3022] font-medium'
                       : 'text-[#1B3022]/75 hover:text-[#1B3022]'
                   }`}
                 >
                   {l.label}
+                  {active && (
+                    <motion.span
+                      layoutId="nav-active-underline"
+                      className="absolute left-0 right-0 -bottom-0.5 h-[2px] bg-[#C5A880]"
+                      transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                    />
+                  )}
                 </Link>
               );
             })}

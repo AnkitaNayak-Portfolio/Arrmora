@@ -8,6 +8,8 @@ import { verifyRazorpaySignature } from '../controllers/paymentController.js';
 import { escapeRegex, escapeCsvCell, escapeHtml } from '../utils/sanitize.js';
 import { normalizeError } from '../middleware/errorHandler.js';
 import { validateObjectId } from '../middleware/validate.js';
+import { buildIdentifierQuery } from '../controllers/authController.js';
+import { resolveAssistantReply } from '../controllers/assistantController.js';
 import ContactMessage from '../models/ContactMessage.js';
 
 test('Zod registerSchema validates valid and invalid payloads', () => {
@@ -141,4 +143,25 @@ test('validateObjectId accepts 24-hex IDs and rejects malformed IDs', () => {
   );
   assert.equal(status, 400);
   assert.equal(body.success, false);
+});
+
+test('buildIdentifierQuery parses email and mobile numbers for password reset', () => {
+  assert.deepEqual(buildIdentifierQuery('User@Gmail.com '), { email: 'user@gmail.com' });
+  const phoneQuery = buildIdentifierQuery('+91 98765-43210');
+  assert.ok(Array.isArray(phoneQuery.$or));
+  assert.equal(buildIdentifierQuery('   '), null);
+});
+
+test('resolveAssistantReply answers basic queries and escalates complex/CS requests', () => {
+  const delivery = resolveAssistantReply('When will my order be delivered?');
+  assert.equal(delivery.escalate, false);
+  assert.match(delivery.reply, /3-5 business days/i);
+
+  const damaged = resolveAssistantReply('My bottle arrived broken and leaking');
+  assert.equal(damaged.escalate, true);
+  assert.ok(damaged.actions.some((a) => a.to === '/contact'));
+
+  const unknown = resolveAssistantReply('Can you arrange a custom corporate gifting invoice?');
+  assert.equal(unknown.escalate, true);
+  assert.ok(unknown.actions.some((a) => a.to === '/contact'));
 });

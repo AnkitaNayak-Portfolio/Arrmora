@@ -5,6 +5,7 @@ import Navbar from './Navbar';
 import Footer from './Footer';
 import CartDrawer from './CartDrawer';
 import ConsentBanner from './ConsentBanner';
+import ConciergeChat from './ConciergeChat';
 import api from '../services/api';
 
 export default function CustomerLayout() {
@@ -46,6 +47,7 @@ export default function CustomerLayout() {
         </motion.div>
       </main>
       <Footer />
+      <ConciergeChat />
       <ConsentBanner />
     </div>
   );

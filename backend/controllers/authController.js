@@ -115,31 +115,66 @@ export const changePassword = async (req, res, next) => {
   }
 };
 
+export function buildIdentifierQuery(rawIdentifier = '') {
+  const clean = String(rawIdentifier).trim();
+  if (!clean) return null;
+  if (clean.includes('@')) {
+    return { email: clean.toLowerCase() };
+  }
+  const digits = clean.replace(/\D/g, '');
+  const tail10 = digits.length >= 10 ? digits.slice(-10) : digits;
+  if (!tail10) return null;
+  return {
+    $or: [
+      { phone: clean },
+      { phone: digits },
+      { phone: new RegExp(`${tail10}$`) },
+    ],
+  };
+}
+
 export const forgotPassword = async (req, res, next) => {
   try {
-    const { email } = req.body;
-    const user = await User.findOne({ email: email?.toLowerCase() });
+    const rawIdentifier = req.body.identifier || req.body.email || req.body.phone || '';
+    const query = buildIdentifierQuery(rawIdentifier);
+    if (!query) {
+      return res.status(400).json({ success: false, message: 'Please enter a valid email or mobile number' });
+    }
+
+    const user = await User.findOne(query);
     if (!user) {
       return res.json({
         success: true,
-        message: 'If an account exists, a password reset link has been sent.',
+        message: 'If an account exists, a 6-digit verification code has been sent.',
       });
     }
-    const rawToken = crypto.randomBytes(32).toString('hex');
-    user.resetPasswordToken = crypto.createHash('sha256').update(rawToken).digest('hex');
-    user.resetPasswordExpires = Date.now() + 30 * 60 * 1000;
+
+    const resetCode = String(crypto.randomInt(100000, 999999));
+    user.resetPasswordToken = crypto.createHash('sha256').update(resetCode).digest('hex');
+    user.resetPasswordExpires = Date.now() + 15 * 60 * 1000;
     await user.save({ validateBeforeSave: false });
 
-    const resetUrl = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/reset-password?token=${rawToken}`;
-    await sendEmail({
-      to: user.email,
-      subject: 'ARRMORA Password Reset',
-      html: `<p>Reset your password using this link (valid for 30 minutes):</p><p><a href="${resetUrl}">${resetUrl}</a></p>`,
-    });
+    let emailSent = false;
+    if (user.email) {
+      try {
+        const result = await sendEmail({
+          to: user.email,
+          subject: 'ARRMORA Password Reset Code',
+          html: `<p>Your ARRMORA password reset code is:</p><h2 style="letter-spacing:6px;font-size:28px;">${resetCode}</h2><p>This code expires in 15 minutes.</p>`,
+        });
+        emailSent = !result?.skipped;
+      } catch (emailErr) {
+        console.error('Reset code email error:', emailErr.message);
+      }
+    }
 
+    const isDev = process.env.NODE_ENV !== 'production';
     res.json({
       success: true,
-      message: 'If an account exists, a password reset link has been sent.',
+      message: rawIdentifier.includes('@')
+        ? 'If an account exists, a 6-digit verification code has been sent to your email.'
+        : 'If an account exists, a 6-digit verification code has been sent for your mobile number.',
+      ...(isDev && !emailSent && { devCode: resetCode }),
     });
   } catch (err) {
     next(err);
@@ -148,22 +183,32 @@ export const forgotPassword = async (req, res, next) => {
 
 export const resetPassword = async (req, res, next) => {
   try {
-    const { token, password } = req.body;
-    const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
+    const { token, code, identifier, password } = req.body;
+    const rawCode = String(code || token || '').trim();
+    if (!rawCode) {
+      return res.status(400).json({ success: false, message: 'Verification code is required' });
+    }
+    if (!password || String(password).length < 6) {
+      return res.status(400).json({ success: false, message: 'Password must be at least 6 characters' });
+    }
+
+    const hashedToken = crypto.createHash('sha256').update(rawCode).digest('hex');
+    const idQuery = identifier ? buildIdentifierQuery(identifier) : null;
     const user = await User.findOne({
+      ...(idQuery || {}),
       resetPasswordToken: hashedToken,
       resetPasswordExpires: { $gt: Date.now() },
     }).select('+password');
 
     if (!user) {
-      return res.status(400).json({ success: false, message: 'Invalid or expired reset token' });
+      return res.status(400).json({ success: false, message: 'Invalid or expired verification code' });
     }
     user.password = password;
     user.resetPasswordToken = undefined;
     user.resetPasswordExpires = undefined;
     await user.save();
 
-    res.json({ success: true, message: 'Password reset successful. Please log in.' });
+    res.json({ success: true, message: 'Password reset successful. Please sign in.' });
   } catch (err) {
     next(err);
   }
