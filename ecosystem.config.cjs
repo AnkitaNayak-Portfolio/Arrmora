@@ -2,12 +2,13 @@ module.exports = {
   apps: [
     {
       name: 'arrmora-api',
-      script: './backend/server.js',
-      instances: 'max',
-      exec_mode: 'cluster',
+      cwd: './backend',
+      script: './server.js',
+      instances: 1,
+      exec_mode: 'fork',
       env_production: {
         NODE_ENV: 'production',
-        PORT: 5000,
+        PORT: 5080,
       },
     },
   ],
