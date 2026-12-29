@@ -74,36 +74,59 @@ jobs:
           VPS_PORT: ${{ secrets.VPS_PORT }}
           VPS_USER: ${{ secrets.VPS_USER }}
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_PASSWORD: ${{ secrets.VPS_PASSWORD }}
         run: |
           if [ -z "$VPS_HOST" ]; then echo "ERROR: VPS_HOST secret is empty or missing"; exit 1; fi
           if [ -z "$VPS_USER" ]; then echo "ERROR: VPS_USER secret is empty or missing"; exit 1; fi
-          if [ -z "$VPS_SSH_KEY" ]; then echo "ERROR: VPS_SSH_KEY secret is empty or missing"; exit 1; fi
+          if [ -z "$VPS_SSH_KEY" ] && [ -z "$VPS_PASSWORD" ]; then
+            echo "ERROR: Neither VPS_SSH_KEY nor VPS_PASSWORD secret is set"
+            exit 1
+          fi
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
-          printf '%s\n' "$VPS_SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
+          if [ -n "$VPS_SSH_KEY" ]; then
+            echo "AUTH_MODE=key" >> "$GITHUB_ENV"
+            printf '%s\n' "$VPS_SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+            chmod 600 ~/.ssh/deploy_key
+          else
+            echo "AUTH_MODE=password" >> "$GITHUB_ENV"
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq sshpass
+          fi
           PORT="$(printf '%s' "${VPS_PORT:-22}" | tr -d '[:space:]')"
           HOST="$(printf '%s' "$VPS_HOST" | tr -d '[:space:]')"
-          ssh-keyscan -T 5 -p "$PORT" -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null || echo "Note: ssh-keyscan skipped; using StrictHostKeyChecking=accept-new"
+          USER_CLEAN="$(printf '%s' "$VPS_USER" | tr -d '[:space:]')"
+          echo "CLEAN_PORT=$PORT" >> "$GITHUB_ENV"
+          echo "CLEAN_HOST=$HOST" >> "$GITHUB_ENV"
+          echo "CLEAN_USER=$USER_CLEAN" >> "$GITHUB_ENV"
 
       - name: Upload frontend bundle to VPS
         env:
-          VPS_HOST: ${{ secrets.VPS_HOST }}
-          VPS_PORT: ${{ secrets.VPS_PORT }}
-          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_PASSWORD: ${{ secrets.VPS_PASSWORD }}
         run: |
-          scp -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15 -i ~/.ssh/deploy_key -P "$(printf '%s' "${VPS_PORT:-22}" | tr -d '[:space:]')" \
-            /tmp/arrmora-dist.tar.gz \
-            "$(printf '%s' "$VPS_USER" | tr -d '[:space:]')@$(printf '%s' "$VPS_HOST" | tr -d '[:space:]'):/tmp/arrmora-dist.tar.gz"
+          if [ "$AUTH_MODE" = "key" ]; then
+            scp -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15 -i ~/.ssh/deploy_key -P "$CLEAN_PORT" \
+              /tmp/arrmora-dist.tar.gz \
+              "${CLEAN_USER}@${CLEAN_HOST}:/tmp/arrmora-dist.tar.gz"
+          else
+            export SSHPASS="$(printf '%s' "$VPS_PASSWORD" | tr -d '\r')"
+            sshpass -e scp -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15 -P "$CLEAN_PORT" \
+              /tmp/arrmora-dist.tar.gz \
+              "${CLEAN_USER}@${CLEAN_HOST}:/tmp/arrmora-dist.tar.gz"
+          fi
 
       - name: Deploy backend & swap frontend on VPS
         env:
-          VPS_HOST: ${{ secrets.VPS_HOST }}
-          VPS_PORT: ${{ secrets.VPS_PORT }}
-          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_PASSWORD: ${{ secrets.VPS_PASSWORD }}
           APP_DIR: ${{ vars.VPS_APP_DIR || '/var/www/arrmora' }}
         run: |
-          ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15 -i ~/.ssh/deploy_key -p "$(printf '%s' "${VPS_PORT:-22}" | tr -d '[:space:]')" "$(printf '%s' "$VPS_USER" | tr -d '[:space:]')@$(printf '%s' "$VPS_HOST" | tr -d '[:space:]')" bash -s -- "$APP_DIR" <<'EOF'
+          if [ "$AUTH_MODE" = "key" ]; then
+            SSH_CMD=(ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15 -i ~/.ssh/deploy_key -p "$CLEAN_PORT" "${CLEAN_USER}@${CLEAN_HOST}")
+          else
+            export SSHPASS="$(printf '%s' "$VPS_PASSWORD" | tr -d '\r')"
+            SSH_CMD=(sshpass -e ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15 -p "$CLEAN_PORT" "${CLEAN_USER}@${CLEAN_HOST}")
+          fi
+          "${SSH_CMD[@]}" bash -s -- "$APP_DIR" <<'EOF'
           set -euo pipefail
           APP_DIR="$1"
 
